@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>회원가입 - Todo List</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .field-wrapper { position: relative; }
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      margin-top: 5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .field-error::before { content: '⚠'; font-size: 11px; }
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-top: 5px;
+    }
+    .input-error {
+      border-color: var(--danger) !important;
+      background: #fff8f8 !important;
+    }
+    .input-error:focus {
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1) !important;
+    }
+    .input-ok {
+      border-color: var(--success) !important;
+    }
+    .form-group { margin-bottom: 20px; }
+    .server-error {
+      background: #fef2f2;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      display: none;
+    }
+    .success-msg {
+      background: #f0fdf4;
+      color: var(--success);
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      display: none;
+    }
+
+    /* 비밀번호 강도 바 */
+    .pw-strength-bar {
+      height: 4px;
+      border-radius: 2px;
+      margin-top: 6px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .pw-strength-fill {
+      height: 100%;
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.3s, background 0.3s;
+    }
+    .pw-strength-label {
+      font-size: 11px;
+      margin-top: 3px;
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body class="auth-body">
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="logo-icon">✓</div>
+        <h1>Todo List</h1>
+      </div>
+      <h2>회원가입</h2>
+
+      <div id="server-error" class="server-error"></div>
+      <div id="success-msg" class="success-msg"></div>
+
+      <form id="register-form" novalidate>
+        <!-- 이메일 -->
+        <div class="form-group">
+          <label for="email">이메일</label>
+          <div class="field-wrapper">
+            <input
+              type="email"
+              id="email"
+              placeholder="example@email.com"
+              autocomplete="email"
+            />
+          </div>
+          <div id="email-error" class="field-error" style="display:none;"></div>
+        </div>
+
+        <!-- 비밀번호 -->
+        <div class="form-group">
+          <label for="password">비밀번호</label>
+          <div class="field-wrapper">
+            <input
+              type="password"
+              id="password"
+              placeholder="영문·숫자 포함 8자 이상"
+              autocomplete="new-password"
+            />
+          </div>
+          <div class="pw-strength-bar"><div id="pw-fill" class="pw-strength-fill"></div></div>
+          <div id="pw-strength-label" class="pw-strength-label"></div>
+          <div id="password-error" class="field-error" style="display:none;"></div>
+        </div>
+
+        <!-- 비밀번호 확인 -->
+        <div class="form-group">
+          <label for="password-confirm">비밀번호 확인</label>
+          <div class="field-wrapper">
+            <input
+              type="password"
+              id="password-confirm"
+              placeholder="비밀번호를 다시 입력하세요"
+              autocomplete="new-password"
+            />
+          </div>
+          <div id="password-confirm-error" class="field-error" style="display:none;"></div>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">회원가입</button>
+      </form>
+      <p class="auth-link">이미 계정이 있으신가요? <a href="login.html">로그인</a></p>
+    </div>
+  </div>
+
+  <script>
+    // ── 유효성 검사 헬퍼 ──────────────────────
+    function showFieldError(fieldId, message) {
+      const input = document.getElementById(fieldId);
+      const errorEl = document.getElementById(fieldId + '-error');
+      input.classList.add('input-error');
+      input.classList.remove('input-ok');
+      errorEl.textContent = message;
+      errorEl.style.display = 'flex';
+    }
+
+    function clearFieldError(fieldId) {
+      const input = document.getElementById(fieldId);
+      const errorEl = document.getElementById(fieldId + '-error');
+      input.classList.remove('input-error');
+      errorEl.style.display = 'none';
+    }
+
+    function markFieldOk(fieldId) {
+      const input = document.getElementById(fieldId);
+      input.classList.remove('input-error');
+      input.classList.add('input-ok');
+      document.getElementById(fieldId + '-error').style.display = 'none';
+    }
+
+    function showServerError(message) {
+      const el = document.getElementById('server-error');
+      el.textContent = message;
+      el.style.display = 'block';
+    }
+
+    function clearServerError() {
+      document.getElementById('server-error').style.display = 'none';
+    }
+
+    // ── 비밀번호 강도 계산 ────────────────────
+    function getPasswordStrength(pw) {
+      if (pw.length === 0) return { score: 0, label: '', color: '' };
+      let score = 0;
+      if (pw.length >= 8) score++;
+      if (pw.length >= 12) score++;
+      if (/[A-Z]/.test(pw)) score++;
+      if (/[0-9]/.test(pw)) score++;
+      if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+      if (score <= 1) return { score: 20,  label: '매우 약함', color: '#ef4444' };
+      if (score === 2) return { score: 40,  label: '약함',     color: '#f97316' };
+      if (score === 3) return { score: 65,  label: '보통',     color: '#eab308' };
+      if (score === 4) return { score: 85,  label: '강함',     color: '#22c55e' };
+      return               { score: 100, label: '매우 강함', color: '#10b981' };
+    }
+
+    document.getElementById('password').addEventListener('input', () => {
+      const pw = document.getElementById('password').value;
+      const s = getPasswordStrength(pw);
+      document.getElementById('pw-fill').style.width = s.score + '%';
+      document.getElementById('pw-fill').style.background = s.color;
+      document.getElementById('pw-strength-label').textContent = s.label;
+      document.getElementById('pw-strength-label').style.color = s.color;
+      clearFieldError('password');
+      clearServerError();
+
+      // 확인 칸이 이미 입력됐으면 즉시 재검사
+      const confirm = document.getElementById('password-confirm').value;
+      if (confirm) {
+        if (pw !== confirm) showFieldError('password-confirm', '비밀번호가 일치하지 않습니다');
+        else markFieldOk('password-confirm');
+      }
+    });
+
+    // ── blur 유효성 검사 ──────────────────────
+    document.getElementById('email').addEventListener('blur', validateEmail);
+    document.getElementById('email').addEventListener('input', () => {
+      clearFieldError('email');
+      clearServerError();
+    });
+
+    document.getElementById('password').addEventListener('blur', validatePassword);
+
+    document.getElementById('password-confirm').addEventListener('blur', validatePasswordConfirm);
+    document.getElementById('password-confirm').addEventListener('input', () => {
+      clearFieldError('password-confirm');
+    });
+
+    function validateEmail() {
+      const val = document.getElementById('email').value.trim();
+      if (!val) {
+        showFieldError('email', '이메일을 입력해주세요');
+        return false;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        showFieldError('email', '올바른 이메일 형식이 아닙니다 (예: example@email.com)');
+        return false;
+      }
+      markFieldOk('email');
+      return true;
+    }
+
+    function validatePassword() {
+      const val = document.getElementById('password').value;
+      if (!val) {
+        showFieldError('password', '비밀번호를 입력해주세요');
+        return false;
+      }
+      if (val.length < 8) {
+        showFieldError('password', '비밀번호는 8자 이상이어야 합니다 (현재 ' + val.length + '자)');
+        return false;
+      }
+      markFieldOk('password');
+      return true;
+    }
+
+    function validatePasswordConfirm() {
+      const pw = document.getElementById('password').value;
+      const confirm = document.getElementById('password-confirm').value;
+      if (!confirm) {
+        showFieldError('password-confirm', '비밀번호 확인을 입력해주세요');
+        return false;
+      }
+      if (pw !== confirm) {
+        showFieldError('password-confirm', '비밀번호가 일치하지 않습니다');
+        return false;
+      }
+      markFieldOk('password-confirm');
+      return true;
+    }
+
+    // ── 폼 제출 ───────────────────────────────
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearServerError();
+
+      const okEmail   = validateEmail();
+      const okPw      = validatePassword();
+      const okConfirm = validatePasswordConfirm();
+      if (!okEmail || !okPw || !okConfirm) return;
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          if (Array.isArray(data.detail)) {
+            data.detail.forEach((err) => {
+              const loc = err.loc && err.loc[err.loc.length - 1];
+              if (loc === 'email') showFieldError('email', '올바른 이메일 형식이 아닙니다');
+              else if (loc === 'password') showFieldError('password', err.msg);
+              else showServerError(err.msg);
+            });
+          } else {
+            // "이미 사용 중인 이메일" 같은 서버 비즈니스 오류
+            if (typeof data.detail === 'string' && data.detail.includes('이메일')) {
+              showFieldError('email', data.detail);
+            } else {
+              showServerError(data.detail || '회원가입에 실패했습니다');
+            }
+          }
+          return;
+        }
+
+        const successEl = document.getElementById('success-msg');
+        successEl.textContent = '회원가입이 완료됐어요! 로그인 페이지로 이동합니다.';
+        successEl.style.display = 'block';
+        setTimeout(() => (window.location.href = 'login.html'), 1500);
+      } catch {
+        showServerError('서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.');
+      }
+    });
+  </script>
+</body>
+</html>

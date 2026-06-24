@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-icon">✓</div>
+      <span class="header-title">Todo List</span>
+    </div>
+    <div class="header-right">
+      <span id="user-email"></span>
+      <button class="btn-logout" onclick="logout()">로그아웃</button>
+    </div>
+  </header>
+
+  <!-- 탭 네비게이션 -->
+  <nav class="page-nav">
+    <a href="index.html" class="nav-tab active">📋 할 일 목록</a>
+    <a href="stats.html" class="nav-tab">📊 Todo 현황</a>
+  </nav>
+
+  <!-- 메인 -->
+  <div class="main-layout">
+    <!-- 할 일 섹션 -->
+    <div class="todo-section">
+      <div class="section-header">
+        <h2 class="section-title" id="current-date-title"></h2>
+        <div class="header-controls">
+          <select class="filter-select" id="category-filter" onchange="applyFilters()">
+            <option value="">전체 카테고리</option>
+          </select>
+          <select class="filter-select" id="status-filter" onchange="applyFilters()">
+            <option value="">전체 상태</option>
+            <option value="false">미완료</option>
+            <option value="true">완료</option>
+          </select>
+          <button class="btn-add-todo" onclick="openInlineTodo()">
+            <span class="plus">+</span> 할 일 추가
+          </button>
+        </div>
+      </div>
+
+      <!-- 하루 달성률 게이지 -->
+      <div class="daily-progress">
+        <div class="progress-header">
+          <span class="progress-title">하루 달성률</span>
+          <span class="progress-count" id="progress-count">0 / 0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <span class="progress-pct" id="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <div id="todo-list" class="todo-list">
+        <div class="loading">불러오는 중...</div>
+      </div>
+    </div>
+
+    <!-- 달력 + 카테고리 -->
+    <div class="calendar-section">
+      <div class="calendar-card">
+        <div class="calendar-header">
+          <button class="cal-nav-btn" onclick="prevMonth()">&#8249;</button>
+          <span id="cal-month-title"></span>
+          <button class="cal-nav-btn" onclick="nextMonth()">&#8250;</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>일</span><span>월</span><span>화</span>
+          <span>수</span><span>목</span><span>금</span><span>토</span>
+        </div>
+        <div id="calendar-days" class="calendar-days"></div>
+        <button class="btn-today" onclick="goToday()">오늘</button>
+      </div>
+
+      <div class="categories-card">
+        <div class="categories-header">
+          <h3>카테고리</h3>
+          <button class="btn-add-cat" onclick="openCategoryModal()" title="추가">+</button>
+        </div>
+        <div id="category-list" class="category-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 수정 모달 (기존 할 일 편집용) -->
+  <div id="edit-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeEditModal()"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>할 일 수정</h3>
+        <button class="modal-close" onclick="closeEditModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>제목</label>
+          <input type="text" id="edit-title" placeholder="할 일 제목" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>카테고리</label>
+            <select id="edit-category">
+              <option value="">없음</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>마감일</label>
+            <input type="date" id="edit-date" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeEditModal()">취소</button>
+        <button class="btn-primary" onclick="saveEditTodo()">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 카테고리 추가 모달 -->
+  <div id="category-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeCategoryModal()"></div>
+    <div class="modal-content" style="width:320px;">
+      <div class="modal-header">
+        <h3>카테고리 추가</h3>
+        <button class="modal-close" onclick="closeCategoryModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>이름</label>
+          <input type="text" id="cat-name" placeholder="카테고리 이름" />
+        </div>
+        <div class="form-group">
+          <label>색상 선택</label>
+          <div id="color-swatches" class="color-swatches"></div>
+          <input type="hidden" id="cat-color" value="#c4d4f8" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeCategoryModal()">취소</button>
+        <button class="btn-primary" onclick="saveCategory()">추가</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from database import engine, Base
+import models
+from routers import auth, todos, categories, stats
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Todo List API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],    
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(auth.router)
+app.include_router(todos.router)
+app.include_router(categories.router)
+app.include_router(stats.router)
+
+app.mount("/", StaticFiles(directory="../frontend", html=True), name="static")
